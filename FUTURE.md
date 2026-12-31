@@ -1,5 +1,12 @@
 # WebUI-debug-dev -- Future Plans
 
+## Pick up here (2026-12-31)
+
+ROM-to-RAM copy: the `$FFDE`/`$FFDF` fix is now in `main`. Next step is to
+assemble `hero-port/coco-basic-internals/full_rom_migrate_fast.asm` and test it
+in XRoar. If it passes, it can replace `full_rom_migrate.asm`, which misbehaves
+when run twice. Background: `hero-port/COCO-BASIC-INTERNALS.md`, section 5.
+
 ## XRoar WASM debugger integration
 
 **XRoar WASM (Ciaran's emulator)**

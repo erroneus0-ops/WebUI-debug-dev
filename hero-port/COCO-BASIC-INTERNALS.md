@@ -380,6 +380,41 @@ PULS D,X,Y,DP,PC
   once wouldn't be worth arranging DP for; a hot-loop variable touched
   thousands of times clearly is.
 
+### A faster version: S can be its own tracker (2026-12-31)
+
+In the same-address case the separate `CURPOS` isn't needed. After `PSHS`,
+S is already back at the start of the chunk, so `LEAS 8,S` steps to the next
+one. Code: `coco-basic-internals/full_rom_migrate_fast.asm`.
+
+| | Cycles per 8 bytes | Whole sweep at 0.895 MHz |
+|---|---|---|
+| `LDD`/`STD` loop | 120 | about 0.55 s |
+| `full_rom_migrate.asm` | 67 | about 0.30 s |
+| `full_rom_migrate_fast.asm` | 49 | about 0.22 s |
+
+**Bug in the current version:** `CURPOS` is never reset. A second `EXEC`
+without reloading starts at `$FF00`, already past the `BNE` test, and sweeps
+the hardware registers and then the whole 64K. In a generic 6809 emulator the
+second run touched every I/O address from `$FF00` to `$FFFF`. The fast version
+loads S with `#$8000` each time and ran twice cleanly.
+
+**Which way is S moving?** Write each register list in the order the CPU
+handles it, and the code shows the direction:
+
+```asm
+PULS  D,X,Y,U     ; S climbs $8000 -> $8008: D from the lowest address, U last
+PSHS  U,Y,X,D     ; S falls  $8008 -> $8000: U to the highest address, D last
+```
+
+The assembler ignores the written order. Both postbytes are `$76`, one flag
+bit per register: PC, U (or S), Y, X, DP, B, A, CC from bit 7 to bit 0. A push
+works through them left to right, a pull right to left.
+
+**Tested so far:** a generic 6809 emulator (Python `MC6809` 0.10.0) with a
+simple ROM/RAM switch: full copy correct, `$FF00` never touched. Cycle counts
+are from the 6809 timing tables. **Still to do:** assemble with lwasm, then run
+in XRoar with `tools/xroar_headless/`.
+
 ### A reusable technique: testing real machine code from BASIC via DATA/POKE/EXEC
 
 Every stack-blast test above (and the T1-lowercase pokes) was verified
